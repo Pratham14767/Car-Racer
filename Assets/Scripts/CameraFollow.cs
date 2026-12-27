@@ -1,37 +1,61 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class CameraFollow : MonoBehaviour
 {
     public Transform target;
     public CarController car;
-    public Vector3 offset = new Vector3(0, 4, 8);
-    public float smooth = 12f;
+    public float distance = 9f;
+    public float startPitch = 17f;
+    public float sensitivity = 3f;
 
-    private float currentZ;
+    private float mouseYaw;
+    private float pitch;
+    private float reverseYaw;
     private Vector3 smoothedTarget;
 
     void Start()
     {
-        currentZ = offset.z;
+        pitch = startPitch;
         smoothedTarget = target.position;
-        transform.position = target.TransformPoint(offset);
-        transform.LookAt(target.position + Vector3.up * 1.5f);
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    void Update()
+    {
+        // Esc frees the mouse, clicking locks it again
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else if (Input.GetMouseButtonDown(0))
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
     void LateUpdate()
     {
-        float targetZ = (car != null && car.speed < -1f) ? -offset.z : offset.z;
-        currentZ = Mathf.Lerp(currentZ, targetZ, 3f * Time.deltaTime);
+        if (Cursor.lockState == CursorLockMode.Locked)
+        {
+            mouseYaw += Input.GetAxis("Mouse X") * sensitivity;
+            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, -10f, 75f);
+        }
 
-        smoothedTarget = Vector3.Lerp(smoothedTarget, target.position, 1f - Mathf.Exp(-10f * Time.deltaTime));
-        Vector3 off = new Vector3(offset.x, offset.y, currentZ);    
-        Vector3 desired = smoothedTarget + target.TransformDirection(off);
-        desired.y = smoothedTarget.y + offset.y;
+        // turn around when reversing
+        float wantedReverse = (car != null && car.speed < -1f) ? 180f : 0f;
+        reverseYaw = Mathf.LerpAngle(reverseYaw, wantedReverse, 3f * Time.deltaTime);
 
-       float t = 1f - Mathf.Exp(-smooth * Time.deltaTime);
-       transform.position = Vector3.Lerp(transform.position, desired, t);
-        transform.LookAt(smoothedTarget + Vector3.up * 1.5f);
+        // your car model faces backwards, so forward is -target.forward
+        Vector3 f = -target.forward;
+        float carYaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+
+        smoothedTarget = Vector3.Lerp(smoothedTarget, target.position, 1f - Mathf.Exp(-20f * Time.deltaTime));
+        Vector3 pivot = smoothedTarget + Vector3.up * 1.5f;
+
+        Quaternion look = Quaternion.Euler(pitch, carYaw + mouseYaw + reverseYaw, 0f);
+        transform.SetPositionAndRotation(pivot - look * Vector3.forward * distance, look);
     }
 }

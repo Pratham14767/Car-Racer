@@ -65,8 +65,10 @@
     <Analyzer Include="/Applications/Unity/Hub/Editor/2023.2.20f1/Unity.app/Contents/Tools/Unity.SourceGenerators/Unity.UIToolkit.SourceGenerator.dll" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Assets/Scripts/MapBoundary.cs" />
     <Compile Include="Assets/Scripts/BuildSystem.cs" />
     <Compile Include="Assets/Scripts/CameraFix.cs" />
+    <Compile Include="Assets/Scripts/Speedometer.cs" />
     <Compile Include="Assets/Scripts/CarController.cs" />
     <Compile Include="Assets/Scripts/NitroBoost.cs" />
     <Compile Include="Assets/Scripts/CameraFollow.cs" />

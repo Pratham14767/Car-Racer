@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -126,10 +125,13 @@ public class BuildSystem : MonoBehaviour
         Vector3 nearEdge = center - dir * (cell / 2f + 0.1f);
         center.y = Mathf.Round(GroundY(new Vector3(nearEdge.x, p.y + 4f, nearEdge.z), p.y - 1.7f) * 4f) / 4f;
 
+        if (selected == Stairs) ConnectStairs(ref center);
+
         Vector3 spot = selected == Wall ? center - dir * (cell / 2f) : center;
 
         Piece ghost = ghosts[selected];
-        bool free = !Occupied(selected, spot);
+        bool free = !Occupied(selected, spot) && !AboveCar(selected, center)
+            && Vector3.Dot(center - p, dir) < cell * 2.5f; // no endless tower
         if (free && Input.GetMouseButton(0) && Time.time >= nextBuild)
         {
             Place(selected, spot, center);
@@ -138,6 +140,57 @@ public class BuildSystem : MonoBehaviour
         }
         ghost.root.SetActive(free);
         if (free) ghost.root.transform.SetPositionAndRotation(center, Quaternion.LookRotation(dir));
+    }
+
+    // continue the staircase: each new stair starts where the last one ends
+    void ConnectStairs(ref Vector3 center)
+    {
+        Piece behind = StairAt(center - dir * cell);
+        if (behind != null) center.y = behind.spot.y + height;
+
+        for (int i = 0; i < 3; i++)
+        {
+            Piece here = StairAt(center);
+            if (here == null) return;
+            center = here.spot + dir * cell + Vector3.up * height;
+        }
+    }
+
+    // highest stair in this square, facing the same way, that the car can reach
+    Piece StairAt(Vector3 square)
+    {
+        Piece found = null;
+        foreach (Piece piece in active)
+        {
+            if (piece.type != Stairs) continue;
+            if (Mathf.Abs(piece.spot.x - square.x) > 0.5f || Mathf.Abs(piece.spot.z - square.z) > 0.5f) continue;
+            if (Vector3.Dot(piece.root.transform.forward, dir) < 0.9f) continue;
+            if (piece.spot.y > transform.position.y + height) continue;
+            if (found == null || piece.spot.y > found.spot.y) found = piece;
+        }
+        return found;
+    }
+
+    // would this piece end up over the car?
+    bool AboveCar(int type, Vector3 center)
+    {
+        CapsuleCollider capsule = GetComponent<CapsuleCollider>();
+        Vector3 middle = transform.TransformPoint(capsule.center);
+        float h = cell / 2f;
+        Quaternion toPiece = Quaternion.Inverse(Quaternion.LookRotation(dir));
+
+        for (int i = -1; i <= 1; i++) // back, middle, front of the car
+        {
+            Vector3 point = middle + transform.forward * (2.5f * i);
+            Vector3 local = toPiece * (point - center);
+            if (Mathf.Abs(local.x) > h || Mathf.Abs(local.z) > h) continue;
+
+            float surface = center.y;
+            if (type == Stairs) surface += (local.z + h) / cell * height;
+            if (type == Cone) surface += height / 2f * (1f - Mathf.Max(Mathf.Abs(local.x), Mathf.Abs(local.z)) / h);
+            if (surface - thickness > point.y + 0.3f) return true;
+        }
+        return false;
     }
 
     // what the crosshair (middle of the screen) is pointing at
@@ -183,6 +236,32 @@ public class BuildSystem : MonoBehaviour
         }
         piece.root.SetActive(true);
         active.Add(piece);
+        if (type != Wall) PushCarOnTop(piece);
+    }
+
+    // if a new build lands inside the car, lift the car on top of it
+    void PushCarOnTop(Piece piece)
+    {
+        CapsuleCollider capsule = GetComponent<CapsuleCollider>();
+        Vector3 middle = transform.TransformPoint(capsule.center);
+        float radius = capsule.radius * transform.lossyScale.y;
+        float bottom = middle.y - radius;
+        float top = middle.y + radius;
+        float highest = bottom;
+        Physics.SyncTransforms(); // so the new piece can be hit right away
+
+        for (int i = -1; i <= 1; i++) // back, middle, front of the car
+        {
+            Vector3 from = middle + transform.forward * (2.5f * i) + Vector3.up * 10f;
+            foreach (Tile t in piece.tiles)
+            {
+                if (!t.col.Raycast(new Ray(from, Vector3.down), out RaycastHit hit, 20f)) continue;
+                if (hit.point.y - thickness < top && hit.point.y > highest) highest = hit.point.y;
+            }
+        }
+
+        if (highest > bottom + 0.2f)
+            rb.position += Vector3.up * (highest - bottom + 0.1f);
     }
 
     void AgePieces()
@@ -365,15 +444,15 @@ public class BuildSystem : MonoBehaviour
         return list.ToArray();
     }
 
-
-Mesh Slab(Vector3 depth, params Vector3[] front)
+    // turns a flat shape into a solid slab, slightly shrunk so you can see each tile
+    Mesh Slab(Vector3 depth, params Vector3[] front)
     {
         int n = front.Length;
         Vector3 faceMiddle = Vector3.zero;
-        foreach ( Vector3 v in front) faceMiddle += v/n;
+        foreach (Vector3 v in front) faceMiddle += v / n;
 
         Vector3[] back = new Vector3[n];
-        for(int i = 0; i < n; i++)
+        for (int i = 0; i < n; i++)
         {
             front[i] = Vector3.Lerp(front[i], faceMiddle, 0.015f);
             back[i] = front[i] + depth;
@@ -384,8 +463,8 @@ Mesh Slab(Vector3 depth, params Vector3[] front)
         var tris = new List<int>();
         AddFace(verts, tris, middle, front);
         AddFace(verts, tris, middle, back);
-        for(int i = 0; i < n; i++)
-        AddFace(verts, tris, middle, front[i], front[(i +1) % n], back [(i+ 1) % n], back[i]);
+        for (int i = 0; i < n; i++)
+            AddFace(verts, tris, middle, front[i], front[(i + 1) % n], back[(i + 1) % n], back[i]);
 
         Mesh mesh = new Mesh();
         mesh.SetVertices(verts);
@@ -398,19 +477,19 @@ Mesh Slab(Vector3 depth, params Vector3[] front)
     {
         Vector3 faceCenter = Vector3.zero;
         foreach (Vector3 v in p) faceCenter += v / p.Length;
-        bool flip = Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), faceCenter - middle)<0;
+        bool flip = Vector3.Dot(Vector3.Cross(p[1] - p[0], p[2] - p[0]), faceCenter - middle) < 0;
 
         int start = verts.Count;
         verts.AddRange(p);
-        for (int i = 1; i< p.Length -1; i++)
+        for (int i = 1; i < p.Length - 1; i++)
         {
             tris.Add(start);
             tris.Add(start + (flip ? i + 1 : i));
-            tris.Add(start + (flip ? i : i +1));
+            tris.Add(start + (flip ? i : i + 1));
         }
     }
 
-     void OnGUI()
+    void OnGUI()
     {
         // crosshair
         GUI.DrawTexture(new Rect(Screen.width / 2 - 3, Screen.height / 2 - 3, 6, 6), Texture2D.whiteTexture);
@@ -419,36 +498,4 @@ Mesh Slab(Vector3 depth, params Vector3[] front)
             : "Z Wall  X Floor  C Stairs  V Cone  |  G Edit  F Delete";
         GUI.Box(new Rect(Screen.width / 2 - 200, Screen.height - 50, 400, 28), text);
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 }

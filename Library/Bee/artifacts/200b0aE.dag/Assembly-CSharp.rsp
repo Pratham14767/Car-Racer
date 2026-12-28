@@ -388,8 +388,10 @@
 "Assets/Scripts/CameraFollow.cs"
 "Assets/Scripts/CarController.cs"
 "Assets/Scripts/CarJump.cs"
+"Assets/Scripts/MapBoundary.cs"
 "Assets/Scripts/NitroBoost.cs"
 "Assets/Scripts/PlayerControl.cs"
+"Assets/Scripts/Speedometer.cs"
 -langversion:9.0
 
 /deterministic

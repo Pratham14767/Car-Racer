@@ -2,26 +2,24 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Put this on Car Model.
-// Z wall, X floor, C stairs, V cone (same key again = put away). Hold LEFT MOUSE to build.
-// G = edit mode (click or drag over tiles, R rotates stairs). F = delete piece under mouse.
 public class BuildSystem : MonoBehaviour
 {
+    public Material woodMaterial;
     public float cell = 8f;
     public float height = 4f;
     public float thickness = 0.3f;
-    public float lifetime = 5f;   // seconds before a build disappears
-    public float popTime = 0.12f; // build-in animation
-    public float buildDelay = 0.15f; // minimum time between two builds
-    public int maxPieces = 30;       // oldest one goes when you pass this
+    public float lifetime = 5f;
+    public float popTime = 0.12f;
+    public float buildDelay = 0.15f;
+    public int maxPieces = 30;
 
     const int Wall = 1, Floor = 2, Stairs = 3, Cone = 4;
-    const int IgnoreRaycastLayer = 2; // the car's rays skip this layer
+    const int IgnoreRaycastLayer = 2;
 
     class Piece
     {
         public int type;
-        public Vector3 spot;   // where it sits, used to block doubles
+        public Vector3 spot;
         public float born, expires;
         public GameObject root;
         public readonly List<Tile> tiles = new List<Tile>();
@@ -39,9 +37,9 @@ public class BuildSystem : MonoBehaviour
 
     private readonly string[] names = { "", "Wall", "Floor", "Stairs", "Cone" };
     private readonly KeyCode[] keys = { KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V };
-    private readonly Mesh[][] meshes = new Mesh[5][];          // made once, shared forever
-    private readonly Stack<Piece>[] pool = new Stack<Piece>[5]; // old pieces get reused
-    private readonly Piece[] ghosts = new Piece[5];            // one preview per type
+    private readonly Mesh[][] meshes = new Mesh[5][];
+    private readonly Stack<Piece>[] pool = new Stack<Piece>[5];
+    private readonly Piece[] ghosts = new Piece[5];
     private readonly List<Piece> active = new List<Piece>();
     private readonly Dictionary<Collider, Tile> lookup = new Dictionary<Collider, Tile>();
     private readonly RaycastHit[] hits = new RaycastHit[64];
@@ -59,14 +57,21 @@ public class BuildSystem : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         cam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
-        rb.maxDepenetrationVelocity = 5f; // building under the car pushes it up gently
+        rb.maxDepenetrationVelocity = 5f;
 
-        GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        solid = new Material(temp.GetComponent<Renderer>().sharedMaterial);
-        solid.color = new Color(0.75f, 0.52f, 0.3f);
+        if (woodMaterial != null)
+        {
+            solid = new Material(woodMaterial);
+        }
+        else
+        {
+            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            solid = new Material(temp.GetComponent<Renderer>().sharedMaterial);
+            solid.color = new Color(0.75f, 0.52f, 0.3f);
+            temp.SetActive(false);
+            Destroy(temp);
+        }
         solid.enableInstancing = true;
-        temp.SetActive(false);
-        Destroy(temp);
 
         ghostMat = new Material(Shader.Find("Sprites/Default"));
         ghostMat.color = new Color(0.2f, 0.6f, 1f, 0.35f);
@@ -83,6 +88,7 @@ public class BuildSystem : MonoBehaviour
 
     void Update()
     {
+        if (TimeTrial.MenuOpen) return;
         for (int type = Wall; type <= Cone; type++)
         {
             if (!Input.GetKeyDown(keys[type - 1])) continue;
@@ -98,15 +104,12 @@ public class BuildSystem : MonoBehaviour
         AgePieces();
     }
 
-    // ---------- placing ----------
-
     void Preview()
     {
         for (int type = Wall; type <= Cone; type++)
             if (type != selected) ghosts[type].root.SetActive(false);
         if (selected == 0 || editing) return;
 
-        // face the way the camera looks
         Vector3 f = cam.transform.forward;
         f.y = 0;
         f.Normalize();
@@ -115,7 +118,6 @@ public class BuildSystem : MonoBehaviour
             : new Vector3(0, 0, Mathf.Sign(f.z));
         if (Vector3.Dot(f, wanted) > Vector3.Dot(f, dir) + 0.15f) dir = wanted;
 
-        // the square you are aiming at (never more than 1.5 squares from the car)
         Vector3 p = transform.position;
         Vector3 offset = AimPoint() - p;
         offset.y = 0;
@@ -131,7 +133,7 @@ public class BuildSystem : MonoBehaviour
 
         Piece ghost = ghosts[selected];
         bool free = !Occupied(selected, spot) && !AboveCar(selected, center)
-            && Vector3.Dot(center - p, dir) < cell * 2.5f; // no endless tower
+            && Vector3.Dot(center - p, dir) < cell * 2.5f;
         if (free && Input.GetMouseButton(0) && Time.time >= nextBuild)
         {
             Place(selected, spot, center);
@@ -142,7 +144,6 @@ public class BuildSystem : MonoBehaviour
         if (free) ghost.root.transform.SetPositionAndRotation(center, Quaternion.LookRotation(dir));
     }
 
-    // continue the staircase: each new stair starts where the last one ends
     void ConnectStairs(ref Vector3 center)
     {
         Piece behind = StairAt(center - dir * cell);
@@ -156,7 +157,6 @@ public class BuildSystem : MonoBehaviour
         }
     }
 
-    // highest stair in this square, facing the same way, that the car can reach
     Piece StairAt(Vector3 square)
     {
         Piece found = null;
@@ -171,7 +171,6 @@ public class BuildSystem : MonoBehaviour
         return found;
     }
 
-    // would this piece end up over the car?
     bool AboveCar(int type, Vector3 center)
     {
         CapsuleCollider capsule = GetComponent<CapsuleCollider>();
@@ -179,7 +178,7 @@ public class BuildSystem : MonoBehaviour
         float h = cell / 2f;
         Quaternion toPiece = Quaternion.Inverse(Quaternion.LookRotation(dir));
 
-        for (int i = -1; i <= 1; i++) // back, middle, front of the car
+        for (int i = -1; i <= 1; i++)
         {
             Vector3 point = middle + transform.forward * (2.5f * i);
             Vector3 local = toPiece * (point - center);
@@ -193,7 +192,6 @@ public class BuildSystem : MonoBehaviour
         return false;
     }
 
-    // what the crosshair (middle of the screen) is pointing at
     Vector3 AimPoint()
     {
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
@@ -239,7 +237,6 @@ public class BuildSystem : MonoBehaviour
         if (type != Wall) PushCarOnTop(piece);
     }
 
-    // if a new build lands inside the car, lift the car on top of it
     void PushCarOnTop(Piece piece)
     {
         CapsuleCollider capsule = GetComponent<CapsuleCollider>();
@@ -248,9 +245,9 @@ public class BuildSystem : MonoBehaviour
         float bottom = middle.y - radius;
         float top = middle.y + radius;
         float highest = bottom;
-        Physics.SyncTransforms(); // so the new piece can be hit right away
+        Physics.SyncTransforms();
 
-        for (int i = -1; i <= 1; i++) // back, middle, front of the car
+        for (int i = -1; i <= 1; i++)
         {
             Vector3 from = middle + transform.forward * (2.5f * i) + Vector3.up * 10f;
             foreach (Tile t in piece.tiles)
@@ -264,12 +261,21 @@ public class BuildSystem : MonoBehaviour
             rb.position += Vector3.up * (highest - bottom + 0.1f);
     }
 
+    void OnDisable()
+    {
+        for (int i = active.Count - 1; i >= 0; i--) Remove(active[i]);
+        for (int type = Wall; type <= Cone; type++)
+            if (ghosts[type] != null) ghosts[type].root.SetActive(false);
+        selected = 0;
+        editing = false;
+    }
+
     void AgePieces()
     {
         for (int i = active.Count - 1; i >= 0; i--)
         {
             Piece piece = active[i];
-            if (editing) piece.expires += Time.deltaTime; // timer pauses while editing
+            if (editing) piece.expires += Time.deltaTime;
 
             float grow = Mathf.Clamp01((Time.time - piece.born) / popTime);
             Vector3 scale = new Vector3(1f, Mathf.Lerp(0.1f, 1f, grow), 1f);
@@ -301,8 +307,6 @@ public class BuildSystem : MonoBehaviour
         return y;
     }
 
-    // ---------- editing ----------
-
     void SetEditing(bool on)
     {
         editing = on;
@@ -313,7 +317,6 @@ public class BuildSystem : MonoBehaviour
                 if (t.removed) SetRemoved(t, true);
     }
 
-    // removed tiles: red and drive-through while editing, fully gone after
     void SetRemoved(Tile t, bool removed)
     {
         t.removed = removed;
@@ -365,8 +368,6 @@ public class BuildSystem : MonoBehaviour
         if (t != null) Remove(t.piece);
     }
 
-    // ---------- making pieces ----------
-
     Piece NewPiece(int type, bool isGhost)
     {
         Piece piece = new Piece { type = type, root = new GameObject(names[type]) };
@@ -380,7 +381,7 @@ public class BuildSystem : MonoBehaviour
             MeshRenderer r = vis.AddComponent<MeshRenderer>();
             r.sharedMaterial = isGhost ? ghostMat : solid;
             r.shadowCastingMode = ShadowCastingMode.Off;
-            if (isGhost) continue; // previews have no collision
+            if (isGhost) continue;
 
             MeshCollider col = go.AddComponent<MeshCollider>();
             col.convex = true;
@@ -399,7 +400,7 @@ public class BuildSystem : MonoBehaviour
         float h = cell / 2f;
         Vector3 down = Vector3.down * thickness;
 
-        if (type == Wall) // 9 tiles
+        if (type == Wall)
         {
             float w = cell / 3f, t = height / 3f;
             for (int y = 0; y < 3; y++)
@@ -411,7 +412,7 @@ public class BuildSystem : MonoBehaviour
                         new Vector3(x0 + w, y0 + t, -h), new Vector3(x0, y0 + t, -h)));
                 }
         }
-        else if (type == Floor) // 4 tiles
+        else if (type == Floor)
         {
             for (int x = 0; x < 2; x++)
                 for (int z = 0; z < 2; z++)
@@ -422,7 +423,7 @@ public class BuildSystem : MonoBehaviour
                         new Vector3(x0 + h, 0.05f, z0 + h), new Vector3(x0, 0.05f, z0 + h)));
                 }
         }
-        else if (type == Stairs) // left half and right half
+        else if (type == Stairs)
         {
             for (int x = 0; x < 2; x++)
             {
@@ -432,7 +433,7 @@ public class BuildSystem : MonoBehaviour
                     new Vector3(x0 + h, height, h), new Vector3(x0, height, h)));
             }
         }
-        else // cone: 4 tiles
+        else
         {
             Vector3 top = new Vector3(0, height / 2f, 0);
             Vector3[] c = {
@@ -444,7 +445,6 @@ public class BuildSystem : MonoBehaviour
         return list.ToArray();
     }
 
-    // turns a flat shape into a solid slab, slightly shrunk so you can see each tile
     Mesh Slab(Vector3 depth, params Vector3[] front)
     {
         int n = front.Length;
@@ -461,19 +461,21 @@ public class BuildSystem : MonoBehaviour
 
         var verts = new List<Vector3>();
         var tris = new List<int>();
-        AddFace(verts, tris, middle, front);
-        AddFace(verts, tris, middle, back);
+        var uvs = new List<Vector2>();
+        AddFace(verts, uvs, tris, middle, front);
+        AddFace(verts, uvs, tris, middle, back);
         for (int i = 0; i < n; i++)
-            AddFace(verts, tris, middle, front[i], front[(i + 1) % n], back[(i + 1) % n], back[i]);
+            AddFace(verts, uvs, tris, middle, front[i], front[(i + 1) % n], back[(i + 1) % n], back[i]);
 
         Mesh mesh = new Mesh();
         mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
         mesh.SetTriangles(tris, 0);
         mesh.RecalculateNormals();
         return mesh;
     }
 
-    void AddFace(List<Vector3> verts, List<int> tris, Vector3 middle, params Vector3[] p)
+    void AddFace(List<Vector3> verts, List<Vector2> uvs, List<int> tris, Vector3 middle, params Vector3[] p)
     {
         Vector3 faceCenter = Vector3.zero;
         foreach (Vector3 v in p) faceCenter += v / p.Length;
@@ -481,6 +483,16 @@ public class BuildSystem : MonoBehaviour
 
         int start = verts.Count;
         verts.AddRange(p);
+
+        Vector3 n = Vector3.Cross(p[1] - p[0], p[2] - p[0]);
+        float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+        foreach (Vector3 v in p)
+        {
+            Vector2 uv = ay >= ax && ay >= az ? new Vector2(v.x, v.z)
+                : ax >= az ? new Vector2(v.z, v.y)
+                : new Vector2(v.x, v.y);
+            uvs.Add(uv / 4f);
+        }
         for (int i = 1; i < p.Length - 1; i++)
         {
             tris.Add(start);
@@ -491,7 +503,7 @@ public class BuildSystem : MonoBehaviour
 
     void OnGUI()
     {
-        // crosshair
+        if (TimeTrial.MenuOpen) return;
         GUI.DrawTexture(new Rect(Screen.width / 2 - 3, Screen.height / 2 - 3, 6, 6), Texture2D.whiteTexture);
         string text = editing ? "EDIT: click/drag tiles, R rotate stairs, G confirm"
             : selected > 0 ? names[selected] + ": hold left click"

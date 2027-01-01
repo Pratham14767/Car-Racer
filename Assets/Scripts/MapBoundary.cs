@@ -1,26 +1,32 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Put this on your mountain map. Makes invisible walls with a gap for the launch platform.
-// Select the map in the editor to see the walls as yellow boxes.
 public class MapBoundary : MonoBehaviour
 {
     public enum Side { Left, Right, Back, Front }
-    public Side doorSide = Side.Left;                   // which wall gets the doorway (as seen from Top view)
-    public Transform launchPlatform;                    // parent object of your platform pieces
-    public float gapPadding = 2f;                       // extra room on each side of the doorway
+    public Side doorSide = Side.Left;
+    public Transform launchPlatform;
+    public float gapPadding = 2f;
     public float extraHeight = 100f;
     public float thickness = 10f;
     [Range(0f, 0.3f)] public float insetPercent = 0.05f;
 
-    void Start()
+    private readonly List<GameObject> made = new List<GameObject>();
+
+    void Awake()
     {
         foreach (Bounds wall in GetWalls())
         {
             GameObject go = new GameObject("Boundary Wall");
             go.transform.position = wall.center;
             go.AddComponent<BoxCollider>().size = wall.size;
+            made.Add(go);
         }
+    }
+
+    public void SetWalls(bool on)
+    {
+        foreach (GameObject go in made) go.SetActive(on);
     }
 
     void OnDrawGizmosSelected()
@@ -42,7 +48,6 @@ public class MapBoundary : MonoBehaviour
         float height = map.size.y + extraHeight;
         float y = map.min.y + height / 2f;
 
-        // Doorway goes in the chosen wall, lined up with the platform
         int doorWall = -1;
         Bounds pad = new Bounds();
         if (launchPlatform != null && TryGetBounds(launchPlatform, out pad))

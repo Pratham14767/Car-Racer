@@ -7,6 +7,9 @@ public class CameraFollow : MonoBehaviour
     public float distance = 9f;
     public float startPitch = 17f;
     public float sensitivity = 3f;
+    public KeyCode viewKey = KeyCode.Q;
+    public Vector3 hoodOffset = new Vector3(0f, 0.9f, -1f);
+    private bool hoodView;
 
     private float mouseYaw;
     private float pitch;
@@ -23,7 +26,19 @@ public class CameraFollow : MonoBehaviour
 
     void Update()
     {
-        // Esc frees the mouse, clicking locks it again
+        if (TimeTrial.MenuOpen)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+        if (Input.GetKeyDown(viewKey))
+        {
+            hoodView = !hoodView;
+            mouseYaw = 0f;
+            pitch = startPitch;
+        }
+
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             Cursor.lockState = CursorLockMode.None;
@@ -44,11 +59,19 @@ public class CameraFollow : MonoBehaviour
             pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * sensitivity, -10f, 75f);
         }
 
-        // turn around when reversing
+        if (hoodView)
+        {
+            mouseYaw = Mathf.Clamp(mouseYaw, -120f, 120f);
+            Quaternion carLook = Quaternion.LookRotation(-target.forward, target.up);
+            Quaternion hoodLook = carLook * Quaternion.Euler(pitch - startPitch, mouseYaw, 0f);
+            transform.SetPositionAndRotation(target.TransformPoint(hoodOffset), hoodLook);
+            smoothedTarget = target.position;
+            return;
+        }
+
         float wantedReverse = (car != null && car.speed < -1f) ? 180f : 0f;
         reverseYaw = Mathf.LerpAngle(reverseYaw, wantedReverse, 3f * Time.deltaTime);
 
-        // your car model faces backwards, so forward is -target.forward
         Vector3 f = -target.forward;
         float carYaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
 

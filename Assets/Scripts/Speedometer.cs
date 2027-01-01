@@ -1,9 +1,8 @@
 using UnityEngine;
 
-// Put this on Car Model.
 public class Speedometer : MonoBehaviour
 {
-    public float dialMax = 160f;   // highest number on the dial (km/h)
+    public float dialMax = 160f;
     public float unitsToKmh = 3.6f;
     public float size = 220f;
 
@@ -16,7 +15,7 @@ public class Speedometer : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody>();
-        normalTop = GetComponent<CarController>().maxSpeed * unitsToKmh; // before any boost
+        normalTop = GetComponent<CarController>().maxSpeed * unitsToKmh;
 
         circle = new Texture2D(256, 256, TextureFormat.RGBA32, false);
         circle.wrapMode = TextureWrapMode.Clamp;
@@ -33,7 +32,6 @@ public class Speedometer : MonoBehaviour
 
     void Update()
     {
-        // real movement speed, ignoring falling and jumping
         Vector3 v = rb.velocity;
         v.y = 0f;
         shown = Mathf.Lerp(shown, v.magnitude * unitsToKmh, 1f - Mathf.Exp(-12f * Time.deltaTime));
@@ -56,7 +54,6 @@ public class Speedometer : MonoBehaviour
         GUI.color = new Color(0f, 0f, 0f, 0.5f);
         GUI.DrawTexture(new Rect(c.x - r, c.y - r, size, size), circle);
 
-        // tick marks and numbers
         for (int kmh = 0; kmh <= dialMax; kmh += 20)
         {
             float a = Angle(kmh);
@@ -68,7 +65,6 @@ public class Speedometer : MonoBehaviour
             GUI.Label(new Rect(p.x - 20f, p.y - 10f, 40f, 20f), kmh.ToString(), small);
         }
 
-        // needle
         Bar(c, Angle(shown), 0f, r - 45f, 5f, boostColor == Color.cyan ? Color.cyan : Color.red);
 
         GUI.color = boostColor;
@@ -77,7 +73,6 @@ public class Speedometer : MonoBehaviour
         GUI.color = Color.white;
     }
 
-    // 0 sits bottom left, max sits bottom right
     float Angle(float kmh)
     {
         return Mathf.Lerp(-135f, 135f, kmh / dialMax);

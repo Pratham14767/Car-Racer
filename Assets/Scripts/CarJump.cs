@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// Put this on Car Model.
 public class CarJump : MonoBehaviour
 {
     public float jumpSpeed = 10f;
@@ -33,6 +32,7 @@ public class CarJump : MonoBehaviour
         rb.velocity = v;
         nextJump = Time.time + 0.4f;
     }
+
     bool OnGround()
     {
         Vector3 center = transform.TransformPoint(capsule.center);

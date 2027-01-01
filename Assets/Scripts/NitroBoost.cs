@@ -1,16 +1,14 @@
 using UnityEngine;
 
-// Put this on Car Model, next to CarController.
 public class NitroBoost : MonoBehaviour
 {
     public KeyCode boostKey = KeyCode.LeftShift;
-    public float boostMultiplier = 1.5f;   // top speed while boosting
-    public float boostAcceleration = 30f;  // extra push
-    public float boostSeconds = 3f;        // how long a full bar lasts
-    public float rechargeSeconds = 6f;     // time to refill
-    public float extraFov = 15f;           // camera "speed" effect
+    public float boostMultiplier = 1.5f;
+    public float boostAcceleration = 30f;
+    public float boostSeconds = 3f;
+    public float rechargeSeconds = 6f;
+    public float extraFov = 15f;
 
-    // Flame position on the car (+Z is the back of your model)
     public Vector3 exhaustOffset = new Vector3(0.6f, -0.6f, 2.65f);
 
     private CarController car;
@@ -52,7 +50,6 @@ public class NitroBoost : MonoBehaviour
         else
         {
             fuel += Time.fixedDeltaTime / rechargeSeconds;
-            // slow back down smoothly instead of snapping
             car.maxSpeed = Mathf.MoveTowards(car.maxSpeed, normalMaxSpeed, 15f * Time.fixedDeltaTime);
         }
         fuel = Mathf.Clamp01(fuel);
@@ -117,7 +114,6 @@ public class NitroBoost : MonoBehaviour
 
     Material MakeFlameMaterial()
     {
-        // soft round dot, made in code so you need no image files
         Texture2D dot = new Texture2D(64, 64, TextureFormat.RGBA32, false);
         dot.wrapMode = TextureWrapMode.Clamp;
         for (int x = 0; x < 64; x++)

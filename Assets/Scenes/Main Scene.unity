@@ -914,8 +914,8 @@ GameObject:
   m_Component:
   - component: {fileID: 120279403}
   - component: {fileID: 120279402}
-  - component: {fileID: 120279401}
   - component: {fileID: 120279400}
+  - component: {fileID: 120279404}
   m_Layer: 0
   m_Name: Camera
   m_TagString: MainCamera
@@ -942,14 +942,6 @@ MonoBehaviour:
   sensitivity: 3
   viewKey: 113
   hoodOffset: {x: 0, y: 0.9, z: -1}
---- !u!81 &120279401
-AudioListener:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 120279399}
-  m_Enabled: 1
 --- !u!20 &120279402
 Camera:
   m_ObjectHideFlags: 0
@@ -1010,12 +1002,20 @@ Transform:
   m_GameObject: {fileID: 120279399}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 440.58572, y: 194.68887, z: 1098.6736}
+  m_LocalPosition: {x: 633, y: 216, z: -32}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!81 &120279404
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 120279399}
+  m_Enabled: 1
 --- !u!1 &123727658
 GameObject:
   m_ObjectHideFlags: 0
@@ -1393,13 +1393,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 170169143}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.40821788, y: -0.23456968, z: 0.10938163, w: 0.8754261}
+  m_LocalRotation: {x: 0.860812, y: -0.2521637, z: -0.058317278, w: 0.43819556}
   m_LocalPosition: {x: 6.534376, y: -11.96, z: -34.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+  m_LocalEulerAnglesHint: {x: 46.469, y: -152.184, z: -135.209}
 --- !u!1 &180426797
 GameObject:
   m_ObjectHideFlags: 0
@@ -7228,8 +7228,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 1.5380049, z: 1}
+  m_Center: {x: 0, y: 0.26900244, z: 0}
 --- !u!4 &824634119
 Transform:
   m_ObjectHideFlags: 0
@@ -7384,7 +7384,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -7399,7 +7399,7 @@ Transform:
   m_GameObject: {fileID: 840851936}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.6525, z: -0, w: 0.7577888}
-  m_LocalPosition: {x: 428.32, y: 219.61, z: 1122.97}
+  m_LocalPosition: {x: 421.76, y: 224.61, z: 1121.98}
   m_LocalScale: {x: 27.51, y: 19.72, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -16128,8 +16128,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 1.4461031, z: 1}
+  m_Center: {x: 0, y: 0.22305161, z: 0}
 --- !u!4 &1898981044
 Transform:
   m_ObjectHideFlags: 0
@@ -16361,14 +16361,16 @@ MonoBehaviour:
     finish: {fileID: 742764461}
     countdown: 5
     checkpoints:
-    - {fileID: 1898981043}
-    - {fileID: 2093903277}
+    - {fileID: 840851937}
+    dark: 0
   - name: Normal
     start: {fileID: 936549339}
     finish: {fileID: 824634118}
     countdown: 5
     checkpoints:
-    - {fileID: 840851937}
+    - {fileID: 1898981043}
+    - {fileID: 2093903277}
+    dark: 1
   freeDriveStart: {fileID: 913009220}
   car: {fileID: 2026813370}
   buildSystem: {fileID: 2026813372}
@@ -16377,6 +16379,11 @@ MonoBehaviour:
   armDistance: 50
   testChoice: -1
   menuScene: Menu
+  sun: {fileID: 170169144}
+  cam: {fileID: 120279402}
+  darkSunIntensity: 0.35
+  darkAmbient: {r: 0.08, g: 0.08, b: 0.1, a: 1}
+  sunIntensity: 0
 --- !u!4 &1913545740
 Transform:
   m_ObjectHideFlags: 0
@@ -18360,8 +18367,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 2.2650936, y: 1.5558674, z: 1}
+  m_Center: {x: 0.38348523, y: 0.27793372, z: 0}
 --- !u!4 &2093903278
 Transform:
   m_ObjectHideFlags: 0

@@ -69,13 +69,16 @@
     <Compile Include="Assets/Scripts/BuildSystem.cs" />
     <Compile Include="Assets/Scripts/MenuButtons.cs" />
     <Compile Include="Assets/Scripts/TimeTrial.cs" />
+    <Compile Include="Assets/Scripts/CarPicker.cs" />
     <Compile Include="Assets/Scripts/CameraFix.cs" />
     <Compile Include="Assets/Scripts/Speedometer.cs" />
     <Compile Include="Assets/Scripts/CarController.cs" />
+    <Compile Include="Assets/Scripts/CarSelect.cs" />
     <Compile Include="Assets/Scripts/NitroBoost.cs" />
     <Compile Include="Assets/Scripts/CameraFollow.cs" />
     <Compile Include="Assets/Scripts/PlayerControl.cs" />
     <Compile Include="Assets/Scripts/GameMenu.cs" />
+    <Compile Include="Assets/Scripts/EngineSound.cs" />
     <Compile Include="Assets/Scripts/CarJump.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -91,6 +91,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cde7c28b472af4ed9a4d7efba6a8ce39, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2201461857244210760}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: cde7c28b472af4ed9a4d7efba6a8ce39, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7216300018774500998}
   m_SourcePrefab: {fileID: 100100000, guid: cde7c28b472af4ed9a4d7efba6a8ce39, type: 3}
 --- !u!4 &5040471287531146520 stripped
 Transform:
@@ -215,7 +218,7 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 1
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_Constraints: 80
   m_CollisionDetection: 1
 --- !u!136 &2201461857244210760
@@ -241,6 +244,28 @@ CapsuleCollider:
   m_Height: 4.7
   m_Direction: 2
   m_Center: {x: -0.14, y: -0.32, z: 0.24}
+--- !u!114 &7216300018774500998
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5778607746544421597}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92f31d2f0aab241ea9d4f4fd741a9001, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  onLow: {fileID: 8300000, guid: 335bbc2095e3b4f71b64e8a7286908be, type: 3}
+  onMidHigh: {fileID: 8300000, guid: b7459f78700d0401bb3d70c811d3d8bf, type: 3}
+  onHigh: {fileID: 8300000, guid: 5ecb2cb1dcba941d8ba5f74ac8435b2c, type: 3}
+  offLower: {fileID: 8300000, guid: 70aed36b7f5df47dbbf1d77ec9702328, type: 3}
+  offMidHigh: {fileID: 8300000, guid: b480c88ec72324641a6f9a595029d1d4, type: 3}
+  volume: 0.5
+  gearShifts: 1
+  gears: 4
+  idleHz: 150
+  topHz: 620
 --- !u!4 &6797733006572778733 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -9032335363344759967, guid: cde7c28b472af4ed9a4d7efba6a8ce39, type: 3}

@@ -23,6 +23,8 @@ public class TimeTrial : MonoBehaviour
 
 
         public Collider[] checkpoints;
+
+        public bool dark;
     }
 
 
@@ -43,6 +45,15 @@ public class TimeTrial : MonoBehaviour
     public int testChoice = -1;
 
     public string menuScene = "Menu";
+
+    public Light sun;
+
+    public Camera cam;
+
+
+    public float darkSunIntensity = 0.35f;
+
+    public Color darkAmbient = new Color(0.08f, 0.08f, 0.1f);
 
     public static bool MenuOpen = true;
 
@@ -79,6 +90,14 @@ public class TimeTrial : MonoBehaviour
 
     private GUIStyle huge, big, small, button, corner;
 
+    public float sunIntensity;
+
+    private CameraClearFlags clearFlags;
+
+    private Color background, ambientColor;
+
+    private UnityEngine.Rendering.AmbientMode ambientMode;
+
 
 
     void Start()
@@ -95,6 +114,13 @@ public class TimeTrial : MonoBehaviour
         volume = PlayerPrefs.GetFloat("volume", 1f);
 
         AudioListener.volume = volume;
+
+        if(sun != null) sunIntensity = sun.intensity;
+        if(cam != null) { clearFlags = cam.clearFlags = cam.clearFlags; background = cam.backgroundColor;}
+
+        ambientMode = RenderSettings.ambientMode;
+
+        ambientColor = RenderSettings.ambientLight;
 
 
        int choice = FromMenu ? Choice : testChoice;
@@ -193,6 +219,9 @@ public class TimeTrial : MonoBehaviour
     void StartFreeDrive()
 
     {
+
+        SetDark(false);
+
         if (mountainBoundary != null) mountainBoundary.SetWalls(false);
         PlaceAtStart(freeDriveStart);
 
@@ -204,12 +233,27 @@ public class TimeTrial : MonoBehaviour
 
 
 
+void SetDark(bool dark)
+    {
+        if (sun != null) sun.intensity = dark ? darkSunIntensity : sunIntensity;
+        if(cam != null)
+        {
+            
+            cam.clearFlags = dark ? CameraClearFlags.SolidColor : clearFlags;
+            cam.backgroundColor = dark ? darkAmbient : ambientColor;
+        }
+        RenderSettings.ambientMode = dark ? UnityEngine.Rendering.AmbientMode.Flat : ambientMode;
+        RenderSettings.ambientLight = dark ? darkAmbient : ambientColor;
+    }
+
     void StartRace(int index)
     {
         paused = false;
 
         Time.timeScale = 1f;
         current = index;
+
+        SetDark(tracks[index].dark);
 
         if (mountainBoundary != null) mountainBoundary.SetWalls(true);
         buildSystem.enabled = false;
